@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#161b25">
+  <title>Verse &amp; Voice</title>
+  <link rel="stylesheet" href="styles.css">
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <div class="app">
+    <aside class="sidebar">
+      <a class="brand" href="#" aria-label="Verse and Voice home"><span class="brand-icon">♪</span><span>verse<span class="brand-amp">&amp;</span>voice<small>YOUR MUSIC COMPANION</small></span></a>
+      <div class="library-heading"><div><span class="eyebrow">YOUR COLLECTION</span><h2>Song library <span id="song-count"></span></h2></div></div>
+      <button class="button primary add-button" id="new-song">+ Add song</button>
+      <label class="search"><span aria-hidden="true">⌕</span><input id="search" type="search" placeholder="Search songs..." aria-label="Search songs"></label>
+      <div class="song-list" id="song-list"></div>
+      <div class="backup-actions"><button type="button" class="button secondary" id="backup">↓ Backup</button><button type="button" class="button secondary" id="restore">↑ Restore</button><input type="file" id="restore-file" accept=".json,application/json" hidden></div>
+      <p class="backup-status" id="backup-status" role="status"></p>
+      <div class="sidebar-note"><span>✦</span><div><strong>Made for the moment.</strong><p>Your songs stay on this device.</p></div></div>
+    </aside>
+
+    <main class="main">
+      <header class="topbar"><span><span class="top-dot"></span> YOUR PERSONAL SONGBOOK</span><span>MADE FOR MUSIC MAKERS <span class="spark">✳</span></span></header>
+      <div class="content" id="song-view" hidden>
+        <div class="intro"><div><div class="breadcrumb">SONG LIBRARY <span>/</span> <span id="breadcrumb-title"></span></div><h1 id="song-title"></h1><p id="song-artist"></p></div><div class="song-actions"><button class="button secondary" id="edit-song">✎ <span>Edit song</span></button><button class="button delete-button" id="delete-song" aria-label="Delete song">⌫</button></div></div>
+        <div class="workspace">
+          <section class="lyrics-card" aria-labelledby="lyrics-heading">
+            <div class="card-header"><div><span class="eyebrow">THE SONG SHEET</span><h2 id="lyrics-heading">Lyrics <span class="heading-spark">✳</span></h2></div><div class="legend"><span><i class="male-dot"></i> Male</span><span><i class="female-dot"></i> Female</span><span><i class="both-dot"></i> Together</span></div></div>
+            <div class="lyrics-scroll" id="lyrics-scroll" tabindex="0" aria-label="Song lyrics"><div id="lyrics"></div><div class="lyrics-end">✦ &nbsp; END OF SONG &nbsp; ✦</div></div>
+            <div class="lyrics-footer"><span>♪ &nbsp; SING IT YOUR WAY</span><span>YOUR SPACE TO PERFORM</span></div>
+          </section>
+          <aside class="control-column">
+            <section class="control-card"><div class="control-icon">↧</div><span class="eyebrow">SET YOUR PACE</span><h2>Let the lyrics<br><em>come to you.</em></h2><p>Set your song’s duration and we’ll scroll the lyrics for you.</p>
+              <label class="duration-label" for="duration-minutes">SONG DURATION</label>
+              <div class="duration-input"><input id="duration-minutes" type="number" min="0" max="599" inputmode="numeric" aria-label="Duration minutes"><span>:</span><input id="duration-seconds" type="number" min="0" max="59" inputmode="numeric" aria-label="Duration seconds"></div>
+              <div class="duration-caption"><span>MINUTES</span><span>SECONDS</span></div>
+              <p class="error" id="duration-error" role="alert"></p>
+              <div class="progress-label"><span>SCROLL PROGRESS</span><span id="progress-time">0:00 / 0:00</span></div><div class="progress-track"><div id="progress-bar"></div></div>
+              <button class="play-button" id="play-button"><span id="play-icon">▶</span> <span id="play-label">Start scrolling</span></button><button class="reset-button" id="reset-button">↺ &nbsp; Start over</button>
+            </section>
+            <div class="tip"><span>✳</span><p><strong>A little tip</strong>Lyrics scroll evenly over the duration you set. Hit pause whenever you need a moment.</p></div>
+          </aside>
+        </div>
+      </div>
+      <div class="empty-state" id="empty-state" hidden><span>♪</span><h1>Your songbook awaits.</h1><p>Add your first song and keep the lyrics right where you need them.</p><button class="button primary" id="empty-add">+ Add a song</button></div>
+    </main>
+  </div>
+  <dialog id="editor">
+    <form id="song-form">
+      <div class="dialog-heading"><div><span class="eyebrow">YOUR SONGBOOK</span><h2 id="editor-title">Add a song</h2></div><button type="button" class="icon-button close-button" id="close-editor" aria-label="Close">×</button></div>
+      <div class="form-grid"><label>Song title <input id="edit-title" required maxlength="100" placeholder="Give your song a name"></label><label>Artist <input id="edit-artist" maxlength="100" placeholder="Artist or band"></label></div>
+      <div class="editor-panes">
+        <section>
+          <label class="pane-title" for="lyrics-input">Paste the full lyrics</label>
+          <p class="hint">Put <code>Male:</code>, <code>Female:</code> or <code>Together:</code> where the singer changes (<code>M:</code>, <code>F:</code> and <code>Both:</code> work too). Unlabelled lines count as Together. To change some lines, select them and pick a voice. To split a line between singers, tap its words in the preview.</p>
+          <div class="voice-toolbar" role="group" aria-label="Set voice for selected lines"><span>Selected lines:</span><button type="button" class="voice-button" data-voice="male">Male</button><button type="button" class="voice-button female" data-voice="female">Female</button><button type="button" class="voice-button both" data-voice="both">Together</button></div>
+          <textarea id="lyrics-input" spellcheck="false" placeholder="Male:&#10;First part of your song&#10;&#10;Female:&#10;Next part of your song&#10;&#10;Together:&#10;Chorus"></textarea>
+          <button type="button" class="button secondary add-section" id="open-section">+ Add section</button>
+          <div class="section-form" id="section-form" hidden>
+            <div class="section-form-row">
+              <label>Who sings <select id="section-voice"><option value="male">Male</option><option value="female">Female</option><option value="both">Together</option></select></label>
+              <label>Section name <input id="section-name" maxlength="60" placeholder="Optional, e.g. Pallavi"></label>
+            </div>
+            <label>Section lyrics <textarea id="section-lyrics" rows="4" placeholder="Type or paste this section"></textarea></label>
+            <div id="section-words-box" hidden>
+              <p class="hint"><strong>Word by word:</strong> tap a word to pass it to the next singer (male → female → together). The box marks it like <code>{F:zara}</code>.</p>
+              <div class="word-picker" id="section-words"></div>
+            </div>
+            <p class="hint" id="section-message" role="status"></p>
+            <div class="section-form-actions"><button type="button" class="button secondary" id="cancel-section">Close</button><button type="button" class="button primary" id="append-section">Add to song</button></div>
+          </div>
+        </section>
+        <section class="preview-pane">
+          <h3 class="pane-title">How it will look</h3>
+          <p class="hint" id="part-summary" aria-live="polite"></p>
+          <div class="preview-box" id="preview"></div>
+        </section>
+      </div>
+      <p class="error" id="editor-error" role="alert"></p>
+      <div class="dialog-actions"><button type="button" class="button secondary" id="cancel-editor">Cancel</button><button class="button primary" type="submit">Save song</button></div>
+    </form>
+  </dialog>
+</body>
+</html>
