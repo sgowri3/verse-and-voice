@@ -27,7 +27,8 @@
         <div class="intro"><div><div class="breadcrumb">SONG LIBRARY <span>/</span> <span id="breadcrumb-title"></span></div><h1 id="song-title"></h1><p id="song-artist"></p></div><div class="song-actions"><button class="button secondary" id="edit-song">✎ <span>Edit song</span></button><button class="button delete-button" id="delete-song" aria-label="Delete song">⌫</button></div></div>
         <div class="workspace">
           <section class="lyrics-card" aria-labelledby="lyrics-heading">
-            <div class="card-header"><div><span class="eyebrow">THE SONG SHEET</span><h2 id="lyrics-heading">Lyrics <span class="heading-spark">✳</span></h2></div><div class="legend"><span><i class="male-dot"></i> Male</span><span><i class="female-dot"></i> Female</span><span><i class="both-dot"></i> Together</span></div></div>
+            <div class="card-header"><div><span class="eyebrow">THE SONG SHEET</span><h2 id="lyrics-heading">Lyrics <span class="heading-spark">✳</span></h2></div><div class="legend"><span><i class="male-dot"></i> Male</span><span><i class="female-dot"></i> Female</span>            <span><i class="both-dot"></i> Together</span></div><div class="order-actions"><button type="button" class="button secondary" id="reorder">⇅ Reorder</button><button type="button" class="button secondary" id="undo-order" hidden>↺ Undo</button><button type="button" class="button primary" id="done-order" hidden>Done</button></div></div>
+                        <p class="order-hint" id="order-hint" hidden>Arrows beside a label move the whole section. Arrows beside a stanza move just that stanza. Changes save as you go.</p>
             <div class="lyrics-scroll" id="lyrics-scroll" tabindex="0" aria-label="Song lyrics"><div id="lyrics"></div><div class="lyrics-end">✦ &nbsp; END OF SONG &nbsp; ✦</div></div>
             <div class="lyrics-footer"><span>♪ &nbsp; SING IT YOUR WAY</span><span>YOUR SPACE TO PERFORM</span></div>
           </section>
