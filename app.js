@@ -523,10 +523,16 @@ function restoreSongs(incoming) {
   let changed = incoming.filter((song) => current.has(song.id) && content(current.get(song.id)) !== content(song));
   if (changed.length && !confirm(`${changed.length} song(s) here differ from the backup. Replace them with the backup versions?`)) changed = [];
   const replacements = new Map(changed.map((song) => [song.id, song]));
-  if (!saveSongs([...songs.map((song) => replacements.get(song.id) ?? song), ...added])) return;
+  let restored = [...songs.map((song) => replacements.get(song.id) ?? song), ...added];
+  // Songs that aren't in the backup stay at the end of the backup's order.
+  const place = new Map(incoming.map((song, index) => [song.id, index]));
+  const ordered = [...restored].sort((a, b) => (place.get(a.id) ?? incoming.length) - (place.get(b.id) ?? incoming.length));
+  const reorder = ordered.some((song, index) => song !== restored[index]) && confirm("Put your songs in the backup's order too?");
+  if (reorder) restored = ordered;
+  if (!saveSongs(restored)) return;
   selectedId = added[0]?.id ?? selectedId;
   renderSong();
-  $("#backup-status").textContent = `Restored: ${added.length} added, ${changed.length} updated.`;
+  $("#backup-status").textContent = `Restored: ${added.length} added, ${changed.length} updated${reorder ? ", order applied" : ""}.`;
 }
 $("#backup").addEventListener("click", () => {
   const link = document.createElement("a");

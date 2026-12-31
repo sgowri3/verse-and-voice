@@ -36,7 +36,7 @@ Choose **⇅ Reorder** beside **Song library**, move songs with the arrows, then
 
 ## Backup and Restore
 
-**↓ Backup** downloads all your songs as one file. **↑ Restore** loads such a file on any device or browser. New songs are added; if a song differs from the one already there, you're asked before it's replaced.
+**↓ Backup** downloads all your songs as one file. **↑ Restore** loads such a file on any device or browser. New songs are added; if a song differs from the one already there, you're asked before it's replaced. You can also choose to use the backup's song order.
 
 ## Running it
 
