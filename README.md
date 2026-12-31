@@ -26,9 +26,13 @@ To build a song one part at a time, use **+ Add section**: choose who sings, giv
 
 When a line is split between singers, tap a word to pass it to the next singer. This works in **+ Add section** and in the preview. You can also type it, for example `M: Zara F: zara`. A single word sung by someone else is saved as `{F:zara}` (or `{M:…}`, `{B:…}`), and those parts show each word in its singer's colour.
 
-## Reordering
+## On a phone
 
-Choose **⇅ Reorder** above the lyrics. The arrows beside a section label move that whole section, and in a section with several stanzas, each stanza has its own arrows. Changes are saved as you go. **↺ Undo** restores the order you started with, and **Done** returns to the song.
+The lyrics fill the screen. Play, time, duration and start over sit in a bar at the bottom. **☰** opens the song list, where you add, search, reorder, back up and restore songs. On Android, the corner button in the bottom bar switches to full screen.
+
+## Song order
+
+Choose **⇅ Reorder** beside **Song library**, move songs with the arrows, then choose **Done**. The order is saved in this browser and included in backups.
 
 ## Backup and Restore
 

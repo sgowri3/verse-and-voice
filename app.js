@@ -173,7 +173,7 @@ let startedAt = null;
 let frame = null;
 let running = false;
 let duration = 0;
-let orderBefore = null; // The sections as they were when reordering began.
+let reorderingSongs = false;
 
 const currentSong = () => songs.find((song) => song.id === selectedId);
 const formatTime = (seconds) => `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, "0")}`;
@@ -190,7 +190,12 @@ function saveSongs(nextSongs) {
 function renderLibrary() {
   const list = $("#song-list");
   list.replaceChildren();
+  list.classList.toggle("reordering", reorderingSongs);
   $("#song-count").textContent = `(${songs.length})`;
+  $("#reorder-songs").textContent = reorderingSongs ? "Done" : "⇅ Reorder";
+  $("#reorder-songs").disabled = !reorderingSongs && songs.length < 2;
+  // Moving songs needs the whole list, so search is off while reordering.
+  $("#search").disabled = reorderingSongs;
   const query = $("#search").value.trim().toLowerCase();
   const matches = songs.filter((song) => `${song.title} ${song.artist}`.toLowerCase().includes(query));
   if (!matches.length) {
@@ -199,7 +204,7 @@ function renderLibrary() {
     message.textContent = query ? "No songs found." : "Your library is empty.";
     list.append(message);
   }
-  matches.forEach((song) => {
+  matches.forEach((song, index) => {
     const button = document.createElement("button");
     button.className = `song-item${song.id === selectedId ? " active" : ""}`;
     if (song.id === selectedId) button.setAttribute("aria-current", "true");
@@ -213,9 +218,52 @@ function renderLibrary() {
     artist.textContent = song.artist || "Untitled artist";
     text.append(title, artist);
     button.append(icon, text);
-    button.addEventListener("click", () => { selectedId = song.id; renderSong(); });
-    list.append(button);
+    button.addEventListener("click", () => {
+      selectedId = song.id;
+      renderSong();
+      if (!reorderingSongs) showLibrary(false);
+    });
+    if (!reorderingSongs) { list.append(button); return; }
+    const row = document.createElement("div");
+    row.className = "song-row";
+    row.append(button, moveArrows(song, index));
+    list.append(row);
   });
+}
+function moveArrows(song, index) {
+  const group = document.createElement("div");
+  group.className = "move-buttons";
+  [[-1, "↑", "up"], [1, "↓", "down"]].forEach(([step, arrow, direction]) => {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "move";
+    button.textContent = arrow;
+    button.setAttribute("aria-label", `Move ${song.title} ${direction}`);
+    button.dataset.step = step;
+    button.disabled = index + step < 0 || index + step >= songs.length;
+    button.addEventListener("click", () => moveSong(index, step));
+    group.append(button);
+  });
+  return group;
+}
+function moveSong(index, step) {
+  const reordered = [...songs];
+  [reordered[index], reordered[index + step]] = [reordered[index + step], reordered[index]];
+  if (!saveSongs(reordered)) return;
+  renderLibrary();
+  // Keep the pressed arrow focused and in view, so it can be tapped again.
+  const row = $("#song-list").children[index + step];
+  const arrow = row.querySelector(`[data-step="${step}"]:not(:disabled)`) ?? row.querySelector(".move:not(:disabled)");
+  arrow.focus({ preventScroll: true });
+  arrow.scrollIntoView({ block: "nearest" });
+}
+// On phones the song list covers the screen only while it is open.
+function showLibrary(open) {
+  $(".app").classList.toggle("library-open", open);
+  if (!open && reorderingSongs) {
+    reorderingSongs = false;
+    renderLibrary();
+  }
 }
 function stopPlayback() {
   running = false;
@@ -264,68 +312,26 @@ function renderSong() {
   duration = song.duration;
   $("#duration-minutes").value = Math.floor(duration / 60);
   $("#duration-seconds").value = String(duration % 60).padStart(2, "0");
-  orderBefore = null;
-  renderLyrics();
+  renderParts($("#lyrics"), song.sections);
   resetPlayback();
-}
-// Shows the current song, with move arrows while reordering.
-function renderLyrics() {
-  const { sections } = currentSong();
-  const reordering = orderBefore !== null;
-  $("#reorder").hidden = reordering;
-  $("#undo-order").hidden = $("#done-order").hidden = $("#order-hint").hidden = !reordering;
-  $("#undo-order").disabled = sections === orderBefore;
-  $("#lyrics").classList.toggle("reordering", reordering);
-  $("#play-button").disabled = reordering;
-  if (reordering) renderOrder($("#lyrics"), sections);
-  else renderParts($("#lyrics"), sections);
-}
-function partBlock(voices) {
-  const block = document.createElement("div");
-  block.className = `lyric-section ${voices.length > 1 ? "mixed" : voices[0]}`;
-  return block;
-}
-function partLabel(part, voices, tag = "p") {
-  const label = document.createElement(tag);
-  label.className = "section-label";
-  label.textContent = voices.map((voice) => VOICES[voice]).join(" & ");
-  if (part.name) {
-    const name = document.createElement("span");
-    name.textContent = ` / ${part.name}`;
-    label.append(name);
-  }
-  return label;
-}
-// Words are coloured in mixed parts. `onPiece` turns each word into a button.
-function lyricText(voice, text, mixed, onPiece) {
-  const paragraph = document.createElement("p");
-  paragraph.className = "lyric-text";
-  let rowNumber = 0;
-  text.split("\n").forEach((line, i) => {
-    if (i) paragraph.append("\n");
-    if (!mixed && !onPiece) { paragraph.append(line.replace(WORD_TAG, "$2")); return; }
-    const row = line ? rowNumber++ : -1;
-    splitWords(line).forEach((word, position) => {
-      const singer = word.voice || voice;
-      const piece = document.createElement(onPiece ? "button" : "span");
-      piece.textContent = word.text;
-      if (mixed) piece.className = `sung-${singer}`;
-      onPiece?.(piece, singer, row, position);
-      if (word.space) paragraph.append(" ");
-      paragraph.append(piece);
-    });
-  });
-  return paragraph;
 }
 // Draws parts. `onPick` makes part labels tappable and `onWord` makes every word tappable.
 function renderParts(container, parts, { onPick, onWord } = {}) {
   container.replaceChildren(...parts.map((part, index) => {
     const voices = singers(part);
     const mixed = voices.length > 1;
-    const block = partBlock(voices);
+    const block = document.createElement("div");
+    block.className = `lyric-section ${mixed ? "mixed" : voices[0]}`;
     // A word-by-word part has no single singer to cycle, so its label stays plain.
     const pickable = onPick && !mixed;
-    const label = partLabel(part, voices, pickable ? "button" : "p");
+    const label = document.createElement(pickable ? "button" : "p");
+    label.className = "section-label";
+    label.textContent = voices.map((voice) => VOICES[voice]).join(" & ");
+    if (part.name) {
+      const name = document.createElement("span");
+      name.textContent = ` / ${part.name}`;
+      label.append(name);
+    }
     if (pickable) {
       label.type = "button";
       label.title = "Change who sings this part";
@@ -334,88 +340,35 @@ function renderParts(container, parts, { onPick, onWord } = {}) {
         container.children[index]?.querySelector("button.section-label")?.focus({ preventScroll: true });
       });
     }
-    const text = lyricText(part.voice, part.text, mixed, onWord && ((piece, voice, row, position) => {
-      piece.type = "button";
-      piece.classList.add("word");
-      piece.title = `${VOICES[voice]} (tap to change)`;
-      piece.addEventListener("click", () => {
-        const at = [...container.querySelectorAll(".word")].indexOf(piece);
-        onWord(part, part.rows[row], position);
-        container.querySelectorAll(".word")[at]?.focus({ preventScroll: true });
+    const text = document.createElement("p");
+    text.className = "lyric-text";
+    let rowNumber = 0;
+    part.text.split("\n").forEach((line, i) => {
+      if (i) text.append("\n");
+      if (!mixed && !onWord) { text.append(line.replace(WORD_TAG, "$2")); return; }
+      const row = line && part.rows?.[rowNumber++];
+      splitWords(line).forEach((word, position) => {
+        const voice = word.voice || part.voice;
+        const piece = document.createElement(onWord ? "button" : "span");
+        piece.textContent = word.text;
+        if (mixed) piece.className = `sung-${voice}`;
+        if (onWord) {
+          piece.type = "button";
+          piece.classList.add("word");
+          piece.title = `${VOICES[voice]} (tap to change)`;
+          piece.addEventListener("click", () => {
+            const at = [...container.querySelectorAll(".word")].indexOf(piece);
+            onWord(part, row, position);
+            container.querySelectorAll(".word")[at]?.focus({ preventScroll: true });
+          });
+        }
+        if (word.space) text.append(" ");
+        text.append(piece);
       });
-    }));
+    });
     block.append(label, text);
     return block;
   }));
-}
-// Stanzas and the blank lines between them: even entries are stanzas, odd entries are gaps.
-const splitAtGaps = (text) => text.split(/(\n(?:[^\S\n]*\n)+)/);
-function moveButtons(what, position, count, onMove) {
-  const group = document.createElement("div");
-  group.className = "move-buttons";
-  [[-1, "↑", "up"], [1, "↓", "down"]].forEach(([step, arrow, direction]) => {
-    const button = document.createElement("button");
-    button.type = "button";
-    button.className = "move";
-    button.textContent = arrow;
-    button.title = `Move ${what} ${direction}`;
-    button.setAttribute("aria-label", button.title);
-    button.dataset.step = step;
-    button.disabled = position + step < 0 || position + step >= count;
-    button.addEventListener("click", () => onMove(step));
-    group.append(button);
-  });
-  return group;
-}
-function orderRow(...children) {
-  const row = document.createElement("div");
-  row.className = "order-row";
-  row.append(...children);
-  return row;
-}
-// Every section can be moved, and so can each stanza inside a longer section.
-function renderOrder(container, sections) {
-  container.replaceChildren(...sections.map((section, index) => {
-    const voices = singers(section);
-    const block = partBlock(voices);
-    const stanzas = splitAtGaps(section.text).filter((_, i) => i % 2 === 0);
-    block.append(orderRow(partLabel(section, voices), moveButtons("section", index, sections.length, (step) => moveSection(index, step))));
-    stanzas.forEach((stanza, number) => {
-      const row = orderRow(lyricText(section.voice, stanza, voices.length > 1));
-      if (stanzas.length > 1) row.append(moveButtons("stanza", number, stanzas.length, (step) => moveStanza(index, number, step)));
-      block.append(row);
-    });
-    return block;
-  }));
-}
-function swap(list, first, second) {
-  [list[first], list[second]] = [list[second], list[first]];
-}
-function saveSections(sections) {
-  return saveSongs(songs.map((song) => song.id === selectedId ? { ...song, sections } : song));
-}
-// Keeps the pressed arrow focused and in view, so it can be tapped again.
-function focusArrow(group, step) {
-  const button = group.querySelector(`[data-step="${step}"]:not(:disabled)`) ?? group.querySelector(".move:not(:disabled)");
-  button?.focus({ preventScroll: true });
-  button?.scrollIntoView({ block: "nearest" });
-}
-function moveSection(index, step) {
-  const sections = [...currentSong().sections];
-  swap(sections, index, index + step);
-  if (!saveSections(sections)) return;
-  renderLyrics();
-  focusArrow($("#lyrics").children[index + step].querySelector(".move-buttons"), step);
-}
-function moveStanza(index, stanza, step) {
-  const sections = [...currentSong().sections];
-  const pieces = splitAtGaps(sections[index].text);
-  swap(pieces, stanza * 2, (stanza + step) * 2);
-  sections[index] = { ...sections[index], text: pieces.join("") };
-  if (!saveSections(sections)) return;
-  renderLyrics();
-  // The first group of arrows belongs to the section, then one for each stanza.
-  focusArrow($("#lyrics").children[index].querySelectorAll(".move-buttons")[1 + stanza + step], step);
 }
 // Hands one word to the next singer by rewriting only that line of `input`.
 function switchWord(input, part, row, position) {
@@ -522,7 +475,7 @@ function appendSection() {
   input.scrollTop = input.scrollHeight;
   $("#section-name").value = "";
   $("#section-lyrics").value = "";
-  $("#section-message").textContent = "Added to the end. To move it, save the song and use ⇅ Reorder.";
+  $("#section-message").textContent = "Added to the end of the song. Add another, or save the song.";
   $("#editor-error").textContent = "";
   updateSectionWords();
   updatePreview();
@@ -592,7 +545,20 @@ $("#restore-file").addEventListener("change", async (event) => {
   if (!incoming) { $("#backup-status").textContent = "That file isn't a Verse & Voice backup."; return; }
   restoreSongs(incoming);
 });
+$("#open-library").addEventListener("click", () => showLibrary(true));
+$("#close-library").addEventListener("click", () => showLibrary(false));
+// Full screen hides the phone browser's bars; iPhones don't support it.
+$("#fullscreen-button").hidden = !document.fullscreenEnabled;
+$("#fullscreen-button").addEventListener("click", () => {
+  if (document.fullscreenElement) document.exitFullscreen();
+  else document.documentElement.requestFullscreen();
+});
 $("#search").addEventListener("input", renderLibrary);
+$("#reorder-songs").addEventListener("click", () => {
+  reorderingSongs = !reorderingSongs;
+  $("#search").value = "";
+  renderLibrary();
+});
 $("#new-song").addEventListener("click", () => openEditor());
 $("#empty-add").addEventListener("click", () => openEditor());
 $("#edit-song").addEventListener("click", () => openEditor(currentSong()));
@@ -647,6 +613,7 @@ $("#song-form").addEventListener("submit", (event) => {
   selectedId = song.id;
   $("#editor").close();
   renderSong();
+  showLibrary(false);
 });
 $("#edit-title").addEventListener("input", () => $("#edit-title").setCustomValidity(""));
 $("#delete-song").addEventListener("click", () => {
@@ -675,17 +642,6 @@ $("#play-button").addEventListener("click", () => {
   frame = requestAnimationFrame(tick);
 });
 $("#reset-button").addEventListener("click", resetPlayback);
-$("#reorder").addEventListener("click", () => {
-  resetPlayback();
-  orderBefore = currentSong().sections;
-  renderLyrics();
-});
-$("#undo-order").addEventListener("click", () => { if (saveSections(orderBefore)) renderLyrics(); });
-$("#done-order").addEventListener("click", () => {
-  orderBefore = null;
-  renderLyrics();
-  resetPlayback();
-});
 ["#duration-minutes", "#duration-seconds"].forEach((selector) => {
   $(selector).addEventListener("change", () => {
     const nextDuration = readDuration();

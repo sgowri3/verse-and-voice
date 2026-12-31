@@ -12,7 +12,8 @@
   <div class="app">
     <aside class="sidebar">
       <a class="brand" href="#" aria-label="Verse and Voice home"><span class="brand-icon">♪</span><span>verse<span class="brand-amp">&amp;</span>voice<small>YOUR MUSIC COMPANION</small></span></a>
-      <div class="library-heading"><div><span class="eyebrow">YOUR COLLECTION</span><h2>Song library <span id="song-count"></span></h2></div></div>
+      <button type="button" class="icon-button library-close" id="close-library" aria-label="Close song list">×</button>
+      <div class="library-heading"><div><span class="eyebrow">YOUR COLLECTION</span><h2>Song library <span id="song-count"></span></h2></div><button type="button" class="button secondary" id="reorder-songs">⇅ Reorder</button></div>
       <button class="button primary add-button" id="new-song">+ Add song</button>
       <label class="search"><span aria-hidden="true">⌕</span><input id="search" type="search" placeholder="Search songs..." aria-label="Search songs"></label>
       <div class="song-list" id="song-list"></div>
@@ -22,13 +23,12 @@
     </aside>
 
     <main class="main">
-      <header class="topbar"><span><span class="top-dot"></span> YOUR PERSONAL SONGBOOK</span><span>MADE FOR MUSIC MAKERS <span class="spark">✳</span></span></header>
+      <header class="topbar"><button type="button" class="library-toggle" id="open-library" aria-label="Show song list">☰</button><span><span class="top-dot"></span> YOUR PERSONAL SONGBOOK</span><span>MADE FOR MUSIC MAKERS <span class="spark">✳</span></span></header>
       <div class="content" id="song-view" hidden>
-        <div class="intro"><div><div class="breadcrumb">SONG LIBRARY <span>/</span> <span id="breadcrumb-title"></span></div><h1 id="song-title"></h1><p id="song-artist"></p></div><div class="song-actions"><button class="button secondary" id="edit-song">✎ <span>Edit song</span></button><button class="button delete-button" id="delete-song" aria-label="Delete song">⌫</button></div></div>
+        <div class="intro"><div><div class="breadcrumb">SONG LIBRARY <span>/</span> <span id="breadcrumb-title"></span></div><h1 id="song-title"></h1><p id="song-artist"></p></div><div class="song-actions"><button class="button secondary" id="edit-song" aria-label="Edit song">✎ <span>Edit song</span></button><button class="button delete-button" id="delete-song" aria-label="Delete song">⌫</button></div></div>
         <div class="workspace">
           <section class="lyrics-card" aria-labelledby="lyrics-heading">
-            <div class="card-header"><div><span class="eyebrow">THE SONG SHEET</span><h2 id="lyrics-heading">Lyrics <span class="heading-spark">✳</span></h2></div><div class="legend"><span><i class="male-dot"></i> Male</span><span><i class="female-dot"></i> Female</span>            <span><i class="both-dot"></i> Together</span></div><div class="order-actions"><button type="button" class="button secondary" id="reorder">⇅ Reorder</button><button type="button" class="button secondary" id="undo-order" hidden>↺ Undo</button><button type="button" class="button primary" id="done-order" hidden>Done</button></div></div>
-                        <p class="order-hint" id="order-hint" hidden>Arrows beside a label move the whole section. Arrows beside a stanza move just that stanza. Changes save as you go.</p>
+            <div class="card-header"><div><span class="eyebrow">THE SONG SHEET</span><h2 id="lyrics-heading">Lyrics <span class="heading-spark">✳</span></h2></div><div class="legend"><span><i class="male-dot"></i> Male</span><span><i class="female-dot"></i> Female</span><span><i class="both-dot"></i> Together</span></div></div>
             <div class="lyrics-scroll" id="lyrics-scroll" tabindex="0" aria-label="Song lyrics"><div id="lyrics"></div><div class="lyrics-end">✦ &nbsp; END OF SONG &nbsp; ✦</div></div>
             <div class="lyrics-footer"><span>♪ &nbsp; SING IT YOUR WAY</span><span>YOUR SPACE TO PERFORM</span></div>
           </section>
@@ -39,7 +39,7 @@
               <div class="duration-caption"><span>MINUTES</span><span>SECONDS</span></div>
               <p class="error" id="duration-error" role="alert"></p>
               <div class="progress-label"><span>SCROLL PROGRESS</span><span id="progress-time">0:00 / 0:00</span></div><div class="progress-track"><div id="progress-bar"></div></div>
-              <button class="play-button" id="play-button"><span id="play-icon">▶</span> <span id="play-label">Start scrolling</span></button><button class="reset-button" id="reset-button">↺ &nbsp; Start over</button>
+              <button class="play-button" id="play-button"><span id="play-icon">▶</span> <span id="play-label">Start scrolling</span></button><button class="reset-button" id="reset-button" aria-label="Start over">↺<span class="reset-label"> &nbsp; Start over</span></button><button type="button" class="fullscreen-button" id="fullscreen-button" aria-label="Full screen" hidden><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" fill="none" stroke="currentColor" stroke-width="2"/></svg></button>
             </section>
             <div class="tip"><span>✳</span><p><strong>A little tip</strong>Lyrics scroll evenly over the duration you set. Hit pause whenever you need a moment.</p></div>
           </aside>
